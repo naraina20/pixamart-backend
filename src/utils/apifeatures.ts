@@ -25,7 +25,6 @@ export class ApiFeatures {
 
   filter() {
     const queryCopy = { ...this.queryString };
-
     // remove fields not used for filtering
     const removeFields = ['keyword', 'page', 'limit'];
     removeFields.forEach((key) => delete queryCopy[key]);
@@ -48,7 +47,6 @@ export class ApiFeatures {
     this.query = this.query.limit(resultPerPage).skip(skip);
     return this;
   }
-
 // expose the final mongoose query
   getQuery() {
     return this.query;

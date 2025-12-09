@@ -2,13 +2,10 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import mongoose from 'mongoose';
 
-export type ProductDocument = HydratedDocument<Product>;
+export type ProductDocument = HydratedDocument<NewProduct>;
 
-/* eslint-disable @typescript-eslint/no-unsafe-call */
-/* eslint-disable @typescript-eslint/no-unsafe-member-access */
-/* eslint-disable @typescript-eslint/no-unsafe-assignment */
 @Schema({ timestamps: true })
-export class Product {
+export class NewProduct {
   @Prop({ type: String, required: true, trim: true })
   name: string;
 
@@ -64,4 +61,4 @@ export class Product {
   creatAt: Date;
 }
 
-export const ProductSchema = SchemaFactory.createForClass(Product);
+export const ProductSchema = SchemaFactory.createForClass(NewProduct);
