@@ -4,7 +4,9 @@ import { Model } from 'mongoose';
 import { NewProduct, ProductDocument } from './entities/product.schema';
 import { ApiFeatures } from 'src/utils/apifeatures';
 import { CreateProductDto } from './dto/create-prodcut.dto';
-import { v2 as cloudinary } from "cloudinary";
+import { v2 as cloudinary, UploadApiResponse } from "cloudinary";
+import { UserDecoded } from 'src/types/global.type';
+import sharp from 'sharp';
 
 @Injectable()
 export class ProductsService {
@@ -35,35 +37,40 @@ export class ProductsService {
     };
   }
 
-  async createProduct(createProductDto: CreateProductDto, user: any) {
-    let images: string[] = [];
+  async createProduct(createProductDto: CreateProductDto, files: Express.Multer.File[], user: UserDecoded) {
+    const imagesLinks :{ public_id: string; url: string }[] = [];
 
-    // handle single string or array
-    if (typeof createProductDto.images === 'string') {
-      images = [createProductDto.images];
-    } else {
-      images = createProductDto.images.map((img: string) => img);
-    }
+    for (const file of files) {
+      // Resize using Sharp directly on buffer
+      const resizedBuffer = await sharp(file.buffer)
+        .resize({ width: 1000 })          
+        .jpeg({ quality: 70 })            
+        .toBuffer();                      
 
-    const imagesLinks: { public_id: string; url: string }[] = [];
+      // Upload to Cloudinary using upload_stream
+      const uploadResult = await new Promise<UploadApiResponse>((resolve, reject) => {
+        const uploadStream = cloudinary.uploader.upload_stream(
+          { folder: 'products' },
+          (error, result) => {
+            if (error) return reject(new Error(JSON.stringify(error)));
+            resolve(result as UploadApiResponse);
+          }
+        );
 
-    for (let i = 0; i < images.length; i++) {
-      const result = await cloudinary.uploader.upload(images[i], {
-        folder: 'products',
+        // Pipe the resized buffer into cloudinary stream
+        uploadStream.end(resizedBuffer);
       });
 
       imagesLinks.push({
-        public_id: result.public_id,
-        url: result.secure_url,
+        public_id: uploadResult.public_id,
+        url: uploadResult.secure_url,
       });
     }
 
     const payload = {
       ...createProductDto,
       images: imagesLinks,
-      /* eslint-disable @typescript-eslint/no-unsafe-assignment */
-      /* eslint-disable @typescript-eslint/no-unsafe-member-access */
-      user: user.name,
+      user: user.id,
     };
 
     const product = await this.productModel.create(payload);

@@ -3,7 +3,7 @@ export class CreateProductDto {
   desc: string;
   price: number;
 
-  category: string;
+  category: string[] | string;
   stock: number;
 
   images: string[] | string;
